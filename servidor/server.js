@@ -22,7 +22,7 @@ const CABECALHOS_CORS = {
 function criarServidor({ armazenamento, validar = null, caminhoBase = CAMINHO_BASE } = {}) {
   const roteador = criarRoteador({ caminhoBase });
   criarRotasCreateRead({ armazenamento, validar }).forEach(roteador.adicionar);
-  criarRotasUpdateDelete({ armazenamento }).forEach(roteador.adicionar);
+  criarRotasUpdateDelete({ armazenamento, validar }).forEach(roteador.adicionar);
 
   return http.createServer(async (req, res) => {
     for (const [nome, valor] of Object.entries(CABECALHOS_CORS)) res.setHeader(nome, valor);
@@ -42,10 +42,11 @@ function criarServidor({ armazenamento, validar = null, caminhoBase = CAMINHO_BA
 
 module.exports = { criarServidor };
 
-// Executado diretamente (npm start): usa o armazenamento real e começa a escutar
+// Executado diretamente (npm start): usa o armazenamento real e o validador completo
 if (require.main === module) {
   const armazenamento = require('./src/storage');
-  const servidor = criarServidor({ armazenamento });
+  const { validarPaciente } = require('./src/validacao/validarPaciente');
+  const servidor = criarServidor({ armazenamento, validar: validarPaciente });
   servidor.listen(PORTA, () => {
     console.log(`PatientsOnFIRE rodando em http://localhost:${PORTA}${normalizarCaminhoBase(CAMINHO_BASE)}`);
   });

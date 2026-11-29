@@ -38,8 +38,10 @@ servidor/
 │   │   ├── corpo.js             # leitura do corpo JSON (Content-Type, 1 MB)
 │   │   └── resposta.js          # enviarJson, enviarSemConteudo, enviarErro (OperationOutcome)
 │   └── validacao/
-│       └── validarMinimo.js     # validação estrutural provisória
+│       ├── validarMinimo.js     # estrutura mínima (objeto JSON com resourceType "Patient")
+│       └── validarPaciente.js   # validação completa do Patient (400 / 422)
 ├── test/createRead.test.js      # testes de Create, Read e PatientIDs
+├── test/validarPaciente.test.js # testes do validador e de Create/Update com ele
 └── data/patients.json           # persistência (gerado automaticamente)
 ```
 
@@ -48,7 +50,7 @@ servidor/
 |---|---|---|---|
 | Create | `POST /Patient` | 201 + `Location: /Patient/<ID>` + recurso | 400, 413, 422, 500 |
 | Read | `GET /Patient/<ID>` | 200 + recurso | 400, 404, 410, 500 |
-| Update | `PUT /Patient/<ID>` | 200 + recurso | 400, 404, 413, 500 |
+| Update | `PUT /Patient/<ID>` | 200 + recurso | 400, 404, 413, 422, 500 |
 | Delete | `DELETE /Patient/<ID>` | 204 | 400, 500 |
 | PatientIDs | `GET /PatientIDs` | 200 + `[1, 5, 8]` ou 204 se vazio | 500 |
 
@@ -58,6 +60,19 @@ Todo erro vem como um recurso FHIR `OperationOutcome`:
 ```json
 { "resourceType": "OperationOutcome",
   "issue": [{ "severity": "error", "code": "not-found", "diagnostics": "Recurso Patient/7 não encontrado." }] }
+```
+
+## Validação (Create e Update)
+Antes de gravar, `src/validacao/validarPaciente.js` confere o recurso. A resposta descreve o primeiro problema encontrado e indica o caminho do campo (ex.: `telecom[0].system`).
+
+- **400 `invalid`**: o recurso não segue a estrutura do Patient. Exemplos: elemento que não existe no Patient, tipo errado (`active: "sim"`), código fora da lista (`gender: "xyz"`), data em formato errado ou inexistente (`2023-02-30`), texto vazio, `communication` sem `language`.
+- **422 `business-rule`**: a estrutura está certa, mas os dados violam uma regra. Exemplos: `birthDate` no futuro, data de óbito anterior ao nascimento, contato sem nome, telefone, endereço ou organização (regra pat-1 do FHIR), telecom com `value` e sem `system` (regra cpt-2), código de estado civil que não existe.
+
+```bash
+curl -i -X POST http://localhost:3000/Patient -H "Content-Type: application/json" \
+  -d '{"resourceType":"Patient","gender":"xyz"}'            # 400
+curl -i -X POST http://localhost:3000/Patient -H "Content-Type: application/json" \
+  -d '{"resourceType":"Patient","birthDate":"2999-01-01"}'  # 422
 ```
 
 ## Exemplos (curl)
