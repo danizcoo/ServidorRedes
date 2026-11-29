@@ -118,6 +118,45 @@
               <input name="postalCode" placeholder="00000-000">
             </label>
           </div>
+          <div class="linha">
+            <label>Estado civil
+              <select name="maritalStatus">
+                <option value="">—</option>
+                <option value="S">Solteiro(a)</option>
+                <option value="M">Casado(a)</option>
+                <option value="T">União estável</option>
+                <option value="L">Separado(a)</option>
+                <option value="D">Divorciado(a)</option>
+                <option value="W">Viúvo(a)</option>
+                <option value="UNK">Não informado</option>
+              </select>
+            </label>
+            <label>Idioma
+              <select name="language">
+                <option value="">—</option>
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="en">Inglês</option>
+                <option value="es">Espanhol</option>
+                <option value="fr">Francês</option>
+                <option value="de">Alemão</option>
+                <option value="it">Italiano</option>
+              </select>
+            </label>
+          </div>
+
+          <h3>Contato de emergência</h3>
+          <div class="linha">
+            <label>Nome do contato
+              <input name="contactName">
+            </label>
+            <label>Parentesco
+              <input name="contactRelationship" placeholder="Ex.: Mãe">
+            </label>
+          </div>
+          <label>Telefone do contato
+            <input type="tel" name="contactPhone" placeholder="(51) 99999-0000">
+          </label>
+
           <label class="check">
             <input type="checkbox" name="active" checked> Cadastro ativo
           </label>

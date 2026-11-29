@@ -22,6 +22,7 @@ O endereço do servidor fica na constante `API`, no início de `script.js`.
 | Excluir (com confirmação) | `DELETE /Patient/<ID>` | 204, 400 |
 
 - Cada resposta aparece numa mensagem com o código HTTP (ex.: `HTTP 201 — Paciente cadastrado com o ID 4`). Em caso de erro, é mostrado o texto enviado pelo servidor no recurso FHIR `OperationOutcome` (`issue[0].diagnostics`).
+- O formulário cobre nome, gênero, data de nascimento, telefone/e-mail (`telecom`), endereço, estado civil (`maritalStatus`), idioma (`communication`), contato de emergência (`contact`) e situação (`active`).
 - O painel **Requisições** lista método, caminho e código de cada chamada feita ao servidor.
 - A tela de detalhes mostra o JSON FHIR completo do recurso.
 - Na edição, o cliente parte do recurso recebido do servidor, então campos que o formulário não mostra são preservados.

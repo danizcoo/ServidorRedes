@@ -18,6 +18,18 @@ const MENSAGENS = {
 
 const GENEROS = { female: 'Feminino', male: 'Masculino', other: 'Outro', unknown: 'Não informado' };
 
+// Códigos FHIR de estado civil (http://terminology.hl7.org/CodeSystem/v3-MaritalStatus)
+const ESTADOS_CIVIS = {
+  S: 'Solteiro(a)', M: 'Casado(a)', T: 'União estável', L: 'Separado(a)',
+  D: 'Divorciado(a)', W: 'Viúvo(a)', UNK: 'Não informado',
+};
+
+// Códigos de idioma BCP 47 (urn:ietf:bcp:47)
+const IDIOMAS = {
+  'pt-BR': 'Português (Brasil)', en: 'Inglês', es: 'Espanhol',
+  fr: 'Francês', de: 'Alemão', it: 'Italiano',
+};
+
 let pacientes = [];      // recursos Patient carregados na lista
 let selecionado = null;  // paciente aberto nos detalhes ou no formulário
 
@@ -119,6 +131,41 @@ function cidadeDe(p) {
   return a ? [a.city, a.state].filter(Boolean).join('/') : '';
 }
 
+// Primeiro código de um CodeableConcept ({ coding: [{ code }] })
+function codigoDe(conceito) {
+  return (conceito && conceito.coding && conceito.coding[0] && conceito.coding[0].code) || '';
+}
+
+function estadoCivilDe(p) {
+  const codigo = codigoDe(p.maritalStatus);
+  return ESTADOS_CIVIS[codigo] || (p.maritalStatus && p.maritalStatus.text) || codigo;
+}
+
+function idiomaCodigoDe(p) {
+  return codigoDe(((p.communication || [])[0] || {}).language);
+}
+
+function idiomaDe(p) {
+  const codigo = idiomaCodigoDe(p);
+  return IDIOMAS[codigo] || codigo;
+}
+
+// Primeiro contato do paciente: { nome, parentesco, telefone }
+function contatoDe(p) {
+  const c = (p.contact || [])[0];
+  if (!c) return { nome: '', parentesco: '', telefone: '' };
+  const n = c.name || {};
+  const rel = (c.relationship || [])[0] || {};
+  const relCodigo = (rel.coding || [])[0] || {};
+  const tel = (c.telecom || []).find((t) => t.system === 'phone');
+  return {
+    nome: n.text || [...(n.given || []), n.family].filter(Boolean).join(' '),
+    // "C" (Emergency Contact) é o tipo do contato, não o parentesco
+    parentesco: rel.text || (relCodigo.code !== 'C' && relCodigo.display) || '',
+    telefone: tel ? tel.value : '',
+  };
+}
+
 function formatarData(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso || '';
@@ -172,6 +219,7 @@ async function verPaciente(id) {
   selecionado = r.dados;
   const p = r.dados;
   const a = (p.address || [])[0] || {};
+  const contato = contatoDe(p);
 
   const campos = [
     ['Nome', nomeDe(p)],
@@ -180,6 +228,12 @@ async function verPaciente(id) {
     ['Telefone', telecomDe(p, 'phone')],
     ['E-mail', telecomDe(p, 'email')],
     ['Endereço', [(a.line || []).join(', '), cidadeDe(p), a.postalCode].filter(Boolean).join(' — ')],
+    ['Estado civil', estadoCivilDe(p)],
+    ['Idioma', idiomaDe(p)],
+    ['Contato', [
+      contato.nome + (contato.parentesco ? ` (${contato.parentesco})` : ''),
+      contato.telefone,
+    ].filter(Boolean).join(' — ')],
     ['Situação', p.active === false ? 'Inativo' : 'Ativo'],
   ];
 
@@ -213,6 +267,12 @@ function abrirFormulario(paciente) {
     f.city.value = a.city || '';
     f.state.value = a.state || '';
     f.postalCode.value = a.postalCode || '';
+    f.maritalStatus.value = codigoDe(paciente.maritalStatus);
+    f.language.value = idiomaCodigoDe(paciente);
+    const contato = contatoDe(paciente);
+    f.contactName.value = contato.nome;
+    f.contactRelationship.value = contato.parentesco;
+    f.contactPhone.value = contato.telefone;
     f.active.checked = paciente.active !== false;
     $('form-titulo').textContent = `Editar paciente ${idDe(paciente)}`;
   } else {
@@ -260,6 +320,47 @@ function montarPatient() {
   definir(endereco, 'postalCode', f.postalCode.value.trim());
   const outrosEnderecos = (p.address || []).slice(1);
   definir(p, 'address', Object.keys(endereco).length ? [endereco, ...outrosEnderecos] : outrosEnderecos);
+
+  // Estado civil (CodeableConcept)
+  const estadoCivil = f.maritalStatus.value;
+  definir(p, 'maritalStatus', estadoCivil ? {
+    coding: [{
+      system: 'http://terminology.hl7.org/CodeSystem/v3-MaritalStatus',
+      code: estadoCivil,
+      display: ESTADOS_CIVIS[estadoCivil],
+    }],
+    text: ESTADOS_CIVIS[estadoCivil],
+  } : null);
+
+  // Idioma: substitui o primeiro item de communication e mantém os demais
+  const idioma = f.language.value;
+  const outrosIdiomas = (p.communication || []).slice(1);
+  definir(p, 'communication', idioma ? [{
+    language: {
+      coding: [{ system: 'urn:ietf:bcp:47', code: idioma, display: IDIOMAS[idioma] }],
+      text: IDIOMAS[idioma],
+    },
+    preferred: true,
+  }, ...outrosIdiomas] : outrosIdiomas);
+
+  // Contato de emergência: substitui o primeiro item de contact e mantém os demais.
+  // O FHIR exige que o contato tenha pelo menos nome ou telefone (regra pat-1).
+  const contatoNome = f.contactName.value.trim();
+  const contatoTel = f.contactPhone.value.trim();
+  const parentesco = f.contactRelationship.value.trim();
+  const outrosContatos = (p.contact || []).slice(1);
+  let contato = null;
+  if (contatoNome || contatoTel) {
+    contato = {
+      relationship: [{
+        coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v2-0131', code: 'C', display: 'Emergency Contact' }],
+        ...(parentesco ? { text: parentesco } : {}),
+      }],
+    };
+    if (contatoNome) contato.name = { text: contatoNome };
+    if (contatoTel) contato.telecom = [{ system: 'phone', value: contatoTel }];
+  }
+  definir(p, 'contact', contato ? [contato, ...outrosContatos] : outrosContatos);
 
   return p;
 }
