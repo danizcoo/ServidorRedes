@@ -30,6 +30,11 @@ const IDIOMAS = {
   fr: 'Francês', de: 'Alemão', it: 'Italiano',
 };
 
+const UFS = [
+  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
+  'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+];
+
 let pacientes = [];      // recursos Patient carregados na lista
 let selecionado = null;  // paciente aberto nos detalhes ou no formulário
 
@@ -171,6 +176,76 @@ function formatarData(iso) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso || '';
 }
 
+// ---------- máscaras e formatos (telefone, CEP, UF) ----------
+
+// Telefone com DDD: (51) 3333-4444 ou (51) 99999-0000
+function mascaraTelefone(valor) {
+  const d = valor.replace(/\D/g, '').slice(0, 11);
+  if (d.length === 0) return '';
+  if (d.length <= 2) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  const meio = d.length === 11 ? 7 : 6;
+  return `(${d.slice(0, 2)}) ${d.slice(2, meio)}-${d.slice(meio)}`;
+}
+
+// CEP: 00000-000
+function mascaraCep(valor) {
+  const d = valor.replace(/\D/g, '').slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+}
+
+// UF: duas letras maiúsculas
+function mascaraUf(valor) {
+  return valor.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase();
+}
+
+const TELEFONE = {
+  mascara: mascaraTelefone,
+  caractere: /\d/,
+  valido: (v) => /^\(\d{2}\) \d{4,5}-\d{4}$/.test(v),
+  erro: 'Informe o telefone com DDD, ex.: (51) 99999-0000.',
+};
+
+// Campos do formulário com formato fixo (pelo atributo name)
+const FORMATOS = {
+  phone: TELEFONE,
+  contactPhone: TELEFONE,
+  postalCode: {
+    mascara: mascaraCep,
+    caractere: /\d/,
+    valido: (v) => /^\d{5}-\d{3}$/.test(v),
+    erro: 'Informe o CEP com 8 dígitos, ex.: 90000-000.',
+  },
+  state: {
+    mascara: mascaraUf,
+    caractere: /[a-z]/i,
+    valido: (v) => UFS.includes(v),
+    erro: 'Informe a sigla de um estado, ex.: RS.',
+  },
+};
+
+// Aplica a máscara e devolve o cursor para depois do mesmo dígito (ou letra)
+function aplicarMascara(campo, formato) {
+  const conta = (texto) => [...texto].filter((c) => formato.caractere.test(c)).length;
+  const antesDoCursor = conta(campo.value.slice(0, campo.selectionStart));
+  campo.value = formato.mascara(campo.value);
+
+  let pos = 0;
+  for (let vistos = 0; pos < campo.value.length && vistos < antesDoCursor; pos++) {
+    if (formato.caractere.test(campo.value[pos])) vistos++;
+  }
+  campo.setSelectionRange(pos, pos);
+}
+
+// Vazio, no formato certo ou igual ao valor que veio do servidor: aceita.
+// Assim um telefone antigo fora do padrão não impede de editar o resto do cadastro.
+function conferirFormato(campo) {
+  const formato = FORMATOS[campo.name];
+  const v = campo.value;
+  const ok = v === '' || v === campo.dataset.original || formato.valido(v);
+  campo.setCustomValidity(ok ? '' : formato.erro);
+}
+
 // ---------- lista (GET /PatientIDs + GET /Patient/<ID>) ----------
 
 async function carregarLista() {
@@ -277,6 +352,12 @@ function abrirFormulario(paciente) {
     $('form-titulo').textContent = `Editar paciente ${idDe(paciente)}`;
   } else {
     $('form-titulo').textContent = 'Novo paciente';
+  }
+
+  for (const nome of Object.keys(FORMATOS)) {
+    const campo = formPaciente.elements[nome];
+    campo.dataset.original = campo.value;
+    conferirFormato(campo);
   }
 
   mostrarPainel('painel-form');
@@ -429,6 +510,15 @@ $('btn-editar').addEventListener('click', () => abrirFormulario(selecionado));
 $('btn-excluir').addEventListener('click', excluir);
 $('btn-limpar-registro').addEventListener('click', () => { $('registro').innerHTML = ''; });
 formPaciente.addEventListener('submit', salvar);
+
+// Máscara enquanto digita e mensagem do navegador se o formato estiver errado
+for (const [nome, formato] of Object.entries(FORMATOS)) {
+  const campo = formPaciente.elements[nome];
+  campo.addEventListener('input', () => {
+    aplicarMascara(campo, formato);
+    conferirFormato(campo);
+  });
+}
 
 document.querySelectorAll('[data-fechar]').forEach((botao) => botao.addEventListener('click', fecharPaineis));
 
