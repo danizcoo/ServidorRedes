@@ -1,14 +1,14 @@
 // Operações Update e Delete (Pessoa 3).
 //
-// Este arquivo é a mesma lógica que existia em src/routes/patient.js (versão Express),
-// portada para o módulo http puro e para as funções compartilhadas de identificador
-// e de erro (OperationOutcome). O comportamento foi mantido; a Pessoa 3 continua
-// responsável por evoluí-lo (410 etc.).
+//   PUT    {caminho}/Patient/<ID>  -> 200 OK          | 400, 404, 413, 422
+//   DELETE {caminho}/Patient/<ID>  -> 204 No Content  | 400
 //
-//   PUT    {caminho}/Patient/<ID>  -> 200 OK                     | 400, 404, 413, 422
-//   DELETE {caminho}/Patient/<ID>  -> 204 No Content             | 400
+// Update: o identifier do corpo precisa ser igual ao <ID> da URL (senão 400). O recurso
+// é gravado como foi enviado (substitui o anterior, sem mesclar). PUT em ID inexistente
+// ou excluído responde 404: o Update não cria recursos.
+// Delete: sempre 204 (idempotente). Depois dele, o Read responde 410 Gone.
 //
-// `validar` é o mesmo validador completo usado no Create (contrato em createRead.js).
+// `validar` é o validador completo (src/validacao/validarPaciente.js), o mesmo do Create.
 
 const { interpretarId, extrairIdentificador } = require('../util/identificador');
 const { lerCorpoJson } = require('../util/corpo');
