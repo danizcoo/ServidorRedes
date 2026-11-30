@@ -41,6 +41,7 @@ servidor/
 │       ├── validarMinimo.js     # estrutura mínima (objeto JSON com resourceType "Patient")
 │       └── validarPaciente.js   # validação completa do Patient (400 / 422)
 ├── test/createRead.test.js      # testes de Create, Read e PatientIDs
+├── test/updateDelete.test.js    # testes de Update e Delete
 ├── test/validarPaciente.test.js # testes do validador e de Create/Update com ele
 └── data/patients.json           # persistência (gerado automaticamente)
 ```
@@ -90,4 +91,4 @@ curl -i http://localhost:3000/PatientIDs
 - IDs excluídos ficam registrados para o Read responder 410 Gone.
 - Armazenamento em memória com persistência em `data/patients.json`.
 
-Detalhes da implementação de Create, Read e PatientIDs em [IMPLEMENTACAO-CREATE-READ.md](IMPLEMENTACAO-CREATE-READ.md).
+Detalhes da implementação de Create, Read e PatientIDs em [IMPLEMENTACAO-CREATE-READ.md](IMPLEMENTACAO-CREATE-READ.md); de Update, Delete e validação em [IMPLEMENTACAO-UPDATE-DELETE.md](IMPLEMENTACAO-UPDATE-DELETE.md).

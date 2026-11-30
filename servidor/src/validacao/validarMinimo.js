@@ -1,10 +1,10 @@
-// Validação mínima e provisória do recurso Patient.
+// Validação mínima do recurso Patient, que roda sempre antes da validação completa.
 // Só confere a estrutura básica: o corpo é um objeto JSON com resourceType "Patient".
 // A validação completa dos campos (gender, birthDate, name, telecom, address...) e as
-// regras de negócio (422) ficam no validador da Pessoa 3, que é plugado no Create
-// pelo parâmetro `validar` de criarRotasCreateRead().
+// regras de negócio (422) ficam em validarPaciente.js, plugado no Create e no Update
+// pelo parâmetro `validar` de criarServidor().
 //
-// Retorno no mesmo contrato do validador da Pessoa 3:
+// Retorno no mesmo contrato de validarPaciente.js:
 //   { ok: true } | { ok: false, status: 400, mensagem }
 
 function validarMinimo(paciente) {
