@@ -98,7 +98,7 @@
           </div>
           <div class="linha">
             <label>Telefone
-              <input type="tel" name="phone" placeholder="(51) 99999-0000">
+              <input type="tel" name="phone" minlength="10" placeholder="51999990000">
             </label>
             <label>E-mail
               <input type="email" name="email" placeholder="nome@exemplo.com">
@@ -112,10 +112,10 @@
               <input name="city">
             </label>
             <label class="curto">UF
-              <input name="state" maxlength="2" placeholder="RS" autocapitalize="characters">
+              <input name="state" minlength="2" placeholder="RS" autocapitalize="characters">
             </label>
             <label class="curto">CEP
-              <input name="postalCode" inputmode="numeric" placeholder="00000-000">
+              <input name="postalCode" inputmode="numeric" minlength="8" placeholder="90000000">
             </label>
           </div>
           <div class="linha">
@@ -154,7 +154,7 @@
             </label>
           </div>
           <label>Telefone do contato
-            <input type="tel" name="contactPhone" placeholder="(51) 99999-0000">
+            <input type="tel" name="contactPhone" minlength="10" placeholder="51999990000">
           </label>
 
           <label class="check">

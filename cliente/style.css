@@ -359,3 +359,8 @@ pre {
 .status.erro {
   color: #b42318;
 }
+
+/* UF aparece em maiúsculas (o script também converte ao salvar) */
+input[name="state"] {
+  text-transform: uppercase;
+}

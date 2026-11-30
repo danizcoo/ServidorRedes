@@ -23,7 +23,7 @@ O endereço do servidor fica na constante `API`, no início de `script.js`.
 
 - Cada resposta aparece numa mensagem com o código HTTP (ex.: `HTTP 201 — Paciente cadastrado com o ID 4`). Em caso de erro, é mostrado o texto enviado pelo servidor no recurso FHIR `OperationOutcome` (`issue[0].diagnostics`).
 - O formulário cobre nome, gênero, data de nascimento, telefone/e-mail (`telecom`), endereço, estado civil (`maritalStatus`), idioma (`communication`), contato de emergência (`contact`) e situação (`active`).
-- Telefone, CEP e UF têm máscara enquanto se digita: `(51) 99999-0000` (ou fixo com 8 dígitos), `00000-000` e a sigla de um dos 27 estados. Se o formato estiver incompleto, o navegador não deixa salvar. Um valor antigo vindo do servidor fora desse padrão é aceito enquanto não for alterado.
+- Os campos só aceitam o tipo de caractere esperado: telefone e CEP só números, UF só letras, nome, cidade e parentesco só texto. O formato do conteúdo não é conferido, só a quantidade: telefone com 10 ou 11 dígitos (com DDD), CEP com 8 e UF com 2. Um valor antigo vindo do servidor é aceito enquanto não for alterado.
 - O painel **Requisições** lista método, caminho e código de cada chamada feita ao servidor.
 - A tela de detalhes mostra o JSON FHIR completo do recurso.
 - Na edição, o cliente parte do recurso recebido do servidor, então campos que o formulário não mostra são preservados.
